@@ -41,10 +41,27 @@
     color: #fff;
 }
 
-/* 移动视频流：iframe 保持原样可点可操作，外面包一层只负责承接
- * 纵向滚动链的容器；手指在播放器画面上拖动会滚动这层并切换上下条。 */
+/* 移动视频流：iframe 保持原样可点可操作，外层容器只包住视频画面那一块；
+ * 屏幕其余区域透传给 LightSNS 原生滑动。 */
 .ls-vf-player.ls-external-video-active {
     touch-action: pan-y;
+}
+
+.ls-external-video-overlay-mobile {
+    background: transparent;
+    pointer-events: none;
+}
+
+.ls-external-video-box {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    background: #000;
+    pointer-events: auto;
+}
+
+.ls-vf-player .ls-external-video-jump {
+    pointer-events: auto;
 }
 
 .ls-external-video-scroller {
