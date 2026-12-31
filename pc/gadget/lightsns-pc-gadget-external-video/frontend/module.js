@@ -40,7 +40,7 @@
     }
     if (!moduleBase) {
         // 最终回落：按平台写死的 canonical 路径（部署时区分 pc/mobile）。
-        moduleBase = '/module/pc/gadget/lightsns-pc-gadget-external-video/'; // __PLATFORM_BASE__
+        moduleBase = '/module/mobile/gadget/lightsns-mb-gadget-external-video/'; // __PLATFORM_BASE__
     }
     var isMobile = moduleBase.indexOf('/module/mobile/') !== -1;
 
@@ -203,6 +203,8 @@
             });
             container.classList.remove('ls-external-video-active');
             container.style.aspectRatio = '';
+            // 清掉已挂载标记：滑走销毁 / slot 复用后还能重新挂载。
+            container.removeAttribute('data-lsev-post-id');
             return;
         }
     }
@@ -220,6 +222,8 @@
             entries.forEach(function (entry) {
                 if (entry.intersectionRatio < 0.1) {
                     unmountPlayer(entry.target);
+                } else if (!isMounted(entry.target)) {
+                    enhancePlayerContainer(entry.target);
                 }
             });
         }, { threshold: [0, 0.1] });
@@ -235,10 +239,18 @@
         if (document.visibilityState === 'hidden') unmountAll();
     });
     var lastPath = window.location.pathname;
+    var isVideoPagePath = function (p) {
+        return p === '/video-feed' || p.indexOf('/video-feed/') === 0 || /^\/video(\/|$)/.test(p);
+    };
     window.setInterval(function () {
         if (window.location.pathname !== lastPath) {
+            var prevPath = lastPath;
             lastPath = window.location.pathname;
-            unmountAll();
+            // 视频流上下滑时核心会把 /video/xxx 改成 /video/yyy，这不是离开视频页，
+            // 不能 unmountAll，否则新条会短暂露出底部锁头。
+            if (!(isVideoPagePath(prevPath) && isVideoPagePath(lastPath))) {
+                unmountAll();
+            }
         }
     }, 500);
 
@@ -334,8 +346,9 @@
         var seen = container.getAttribute('data-lsev-post-id');
         if (seen && seen !== postId) {
             unmountPlayer(container);
+            seen = '';
         }
-        if (seen === postId) return;
+        if (seen === postId && isMounted(container)) return;
         container.setAttribute('data-lsev-post-id', postId);
 
         resolvePost(postId, function (item) {
@@ -363,6 +376,28 @@
         });
     }
 
+    var swipeTipShown = false;
+    function maybeShowSwipeTip() {
+        if (swipeTipShown || !isMobile) return;
+        var vf = document.querySelector('.ls-vf-container');
+        if (!vf) return;
+        swipeTipShown = true;
+        var tip = document.createElement('div');
+        tip.className = 'ls-external-video-swipe-tip';
+        tip.innerHTML = '<span class="ls-external-video-swipe-tip-arrow">↕</span>在右侧栏或底部区域上下滑切换视频';
+        vf.appendChild(tip);
+        var hide = function () {
+            if (!tip.parentNode) return;
+            tip.classList.add('is-hide');
+            document.removeEventListener('touchstart', hide, true);
+            window.setTimeout(function () {
+                if (tip.parentNode) tip.parentNode.removeChild(tip);
+            }, 350);
+        };
+        document.addEventListener('touchstart', hide, true);
+        window.setTimeout(hide, 6000);
+    }
+
     function scan(root) {
         if (!root || !root.querySelectorAll) return;
         Array.prototype.forEach.call(
@@ -379,9 +414,24 @@
         if (root.nodeType === 1 && root.matches('.vd-player, .ls-vf-player')) {
             enhancePlayerContainer(root);
         }
+        maybeShowSwipeTip();
     }
 
     scan(document.documentElement);
+    // 视频流切条后立刻补挂当前条：touchend 后核心约 300ms 完成切换，
+    // 多扫两次避免滑得急时露出底部锁头。
+    var rescanAfterSwipe = function () {
+        window.setTimeout(function () { scan(document.documentElement); }, 460);
+        window.setTimeout(function () { scan(document.documentElement); }, 800);
+    };
+    document.addEventListener('touchend', rescanAfterSwipe, true);
+    document.addEventListener('touchcancel', rescanAfterSwipe, true);
+    // transitionend 兜底（放在冒泡阶段，确保核心已切完当前条）。
+    document.addEventListener('transitionend', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('ls-vf-slider')) {
+            window.setTimeout(function () { scan(document.documentElement); }, 0);
+        }
+    }, false);
     if (window.MutationObserver && document.documentElement) {
         var observer = new MutationObserver(function (mutations) {
             for (var i = 0; i < mutations.length; i += 1) {

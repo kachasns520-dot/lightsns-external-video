@@ -53,3 +53,35 @@
     background: rgba(0, 0, 0, 0.8);
     color: #fff;
 }
+
+/* 首次进入视频页的滑动提示：不拦截触摸，几秒后自动消失。 */
+.ls-external-video-swipe-tip {
+    position: absolute;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 32px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.ls-external-video-swipe-tip.is-hide {
+    opacity: 0;
+}
+
+.ls-external-video-swipe-tip-arrow {
+    font-size: 15px;
+    line-height: 1;
+}

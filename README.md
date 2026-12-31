@@ -2,7 +2,7 @@
 
 给 [LightSNS](https://lightsns.com/docs)（Rust 版，01972）用的外部视频 gadget 模块：在帖子/信息流中直接解析并播放 B站（bilibili）和 YouTube 链接，保留原有 MP4/M3U8 本地视频播放。包含电脑端（`lightsns-pc-gadget-external-video`）和移动端（`lightsns-mb-gadget-external-video`）两套模块，后端共用同一份 Rust/WASM 核心逻辑。
 
-当前版本：**1.3.78**（manifest 版本）。
+当前版本：**1.3.84**（manifest 版本）。
 
 ## 功能
 
@@ -10,7 +10,7 @@
 - 自动抓取 B站视频页 / YouTube oEmbed 的标题与封面，抓不到时回退默认封面，不影响播放。
 - 前台通过模块 `resolve` 接口按帖子返回外部视频信息，前端挂载 B站/YouTube 原生 iframe 播放器。
 - 详情接口、视频流接口、推荐接口统一清空外部视频的原生 `video_play_url`，避免原生播放器报错；页面上的普通 MP4/M3U8 视频完全不受影响。
-- 移动端视频流：iframe 保持原样可交互；顶部保留 `.ls-external-video-swipe-strip` 滑动热区，用于上下切换视频（视频主体区域暂不支持滑动）。
+- 移动端视频流：iframe 保持原样可交互；顶部保留 `.ls-external-video-swipe-strip` 滑动热区，用于上下切换视频（视频主体区域暂不支持滑动）。首次进入视频页会短暂显示滑动提示，提示可在右侧栏或底部区域上下滑；滑走销毁后会自动重新挂载，不再出现底部锁头。
 - PC/移动端发布页的编辑设置槽显示外链与解析标题。
 
 ## 目录结构
