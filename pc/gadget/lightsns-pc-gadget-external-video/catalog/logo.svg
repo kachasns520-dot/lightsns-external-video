@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="Local video cover">
+  <rect width="640" height="360" fill="#263238"/>
+  <rect x="200" y="104" width="240" height="152" rx="18" fill="#455a64"/>
+  <path d="M292 140v80l68-40z" fill="#ffffff"/>
+  <path d="M230 276h180" stroke="#90a4ae" stroke-width="12" stroke-linecap="round"/>
+  <text x="320" y="316" fill="#ffffff" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">Local Video</text>
+</svg>

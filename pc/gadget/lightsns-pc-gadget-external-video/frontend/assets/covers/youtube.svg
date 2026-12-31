@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="YouTube video cover">
+  <rect width="640" height="360" fill="#1f2937"/>
+  <rect x="248" y="128" width="144" height="104" rx="18" fill="#ff0033"/>
+  <path d="M306 154v52l48-26z" fill="#ffffff"/>
+  <text x="320" y="292" fill="#ffffff" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">YouTube Video</text>
+</svg>

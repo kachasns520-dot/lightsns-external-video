@@ -1,0 +1,76 @@
+/* LightSNS 外部视频 · gadget（Rust/WASM 版）
+ * 覆盖层模型：封面留在文档流里撑住容器高度，iframe 绝对定位盖在上面，
+ * 挂载/销毁都不改变卡片布局高度。 */
+
+.ls-external-video-active {
+    position: relative;
+    overflow: hidden;
+}
+
+.ls-external-video-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    background: #000;
+}
+
+.ls-external-video-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+}
+
+.ls-external-video-jump {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 4;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.ls-external-video-jump:hover {
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+}
+
+/* 移动视频流：iframe 保持原样可点可操作，外面包一层只负责承接
+ * 纵向滚动链的容器；手指在播放器画面上拖动会滚动这层并切换上下条。 */
+.ls-vf-player.ls-external-video-active {
+    touch-action: pan-y;
+}
+
+.ls-external-video-scroller {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+}
+
+.ls-external-video-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+.ls-external-video-scroll-body {
+    position: relative;
+    height: 200%;
+}
+
+.ls-external-video-scroller .ls-external-video-frame {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 50%;
+}

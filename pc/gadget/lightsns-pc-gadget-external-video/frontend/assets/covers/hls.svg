@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="HLS video cover">
+  <rect width="640" height="360" fill="#172554"/>
+  <circle cx="320" cy="174" r="78" fill="#2563eb"/>
+  <path d="M300 132v84l72-42z" fill="#ffffff"/>
+  <path d="M164 252h312" stroke="#93c5fd" stroke-width="14" stroke-linecap="round" stroke-dasharray="34 22"/>
+  <text x="320" y="304" fill="#ffffff" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">M3U8 Stream</text>
+</svg>
