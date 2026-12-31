@@ -40,7 +40,7 @@
     }
     if (!moduleBase) {
         // 最终回落：按平台写死的 canonical 路径（部署时区分 pc/mobile）。
-        moduleBase = '/module/mobile/gadget/lightsns-mb-gadget-external-video/'; // __PLATFORM_BASE__
+        moduleBase = '/module/pc/gadget/lightsns-pc-gadget-external-video/'; // __PLATFORM_BASE__
     }
     var isMobile = moduleBase.indexOf('/module/mobile/') !== -1;
 
@@ -115,20 +115,6 @@
 
     var mounted = []; // [{container, frame, overlay, strip, hidden[]}]
 
-    function embedUrl(url, autoplay) {
-        if (!url) return url;
-        var out = String(url);
-        function add(pair) {
-            var name = pair.split('=')[0] + '=';
-            if (out.indexOf(name) === -1) {
-                out += (out.indexOf('?') === -1 ? '?' : '&') + pair;
-            }
-        }
-        if (out.indexOf('youtube') !== -1) add('playsinline=1');
-        if (autoplay) add('autoplay=1');
-        return out;
-    }
-
     function createFrame(item) {
         var frame = document.createElement('iframe');
         frame.className = 'ls-external-video-frame';
@@ -138,7 +124,7 @@
         frame.referrerPolicy = 'strict-origin-when-cross-origin';
         frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
         frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
-        frame.src = embedUrl(item.video_embed_url, false);
+        frame.src = item.video_embed_url;
         return frame;
     }
 
@@ -166,38 +152,6 @@
         return false;
     }
 
-    function driveVideoFeed(container, dir) {
-        var vf = container.closest('.ls-vf-container');
-        if (!vf) return;
-        // 新版核心直接带实例方法；老核心（浏览器缓存了旧 core JS）没有，
-        // 就向 slider 派发一次触摸滑动，走核心自己的切条逻辑。
-        var inst = vf._vfInst;
-        if (inst) {
-            if (dir > 0) inst.slideNext(); else inst.slidePrev();
-            return;
-        }
-        var slider = vf.querySelector('.ls-vf-slider');
-        if (!slider || typeof window.Touch !== 'function' || typeof window.TouchEvent !== 'function') return;
-        var rect = slider.getBoundingClientRect();
-        var x = rect.left + rect.width / 2;
-        var y = rect.top + rect.height / 2;
-        var from = dir > 0 ? y + 120 : y - 120;
-        var to = dir > 0 ? y - 120 : y + 120;
-        var makeTouch = function (yy) {
-            return new window.Touch({
-                identifier: 1, target: slider, clientX: x, clientY: yy,
-                pageX: x, pageY: yy, screenX: x, screenY: yy,
-                radiusX: 1, radiusY: 1, force: 1
-            });
-        };
-        try {
-            var t0 = makeTouch(from), t1 = makeTouch(to);
-            slider.dispatchEvent(new window.TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t0], targetTouches: [t0], changedTouches: [t0] }));
-            slider.dispatchEvent(new window.TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [t1], targetTouches: [t1], changedTouches: [t1] }));
-            slider.dispatchEvent(new window.TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t1] }));
-        } catch (e) {}
-    }
-
     function mountPlayer(container, item) {
         if (!container || isMounted(container)) return;
         container.classList.add('ls-external-video-active');
@@ -219,62 +173,16 @@
 
         var overlay = document.createElement('div');
         overlay.className = 'ls-external-video-overlay';
-
         var frame = createFrame(item);
         overlay.appendChild(frame);
         addJumpButton(overlay, item);
 
+        // 移动视频流：iframe 会吃掉滑屏手势，顶部留一条透明热区让原生滚动接手。
+        var strip = null;
         if (isMobile && container.classList.contains('ls-vf-player')) {
-            // 移动视频流：不遮 iframe，播放器保持完整原生交互。把 iframe 放进一个
-            // 可纵向滚动的容器里，手指在 iframe 上拖动时浏览器会把滚动链交给外层；
-            // 滚动越过阈值后调用 video-feed 实例切换上下条，再把滚动位置归零。
-            var scroller = document.createElement('div');
-            scroller.className = 'ls-external-video-scroller';
-            var scrollBody = document.createElement('div');
-            scrollBody.className = 'ls-external-video-scroll-body';
-            overlay.removeChild(frame);
-            scrollBody.appendChild(frame);
-            scroller.appendChild(scrollBody);
-            overlay.appendChild(scroller);
-
-            var accum = 0, lastTop = 0, home = 0, lockedUntil = 0, resetting = false;
-            var resetHome = function () {
-                home = Math.round(scroller.clientHeight / 2);
-                resetting = true;
-                scroller.scrollTop = home;
-                resetting = false;
-                lastTop = home;
-                accum = 0;
-            };
-            resetHome();
-            requestAnimationFrame(resetHome);
-            scroller.addEventListener('scroll', function () {
-                var top = scroller.scrollTop;
-                if (resetting) { lastTop = top; return; }
-                if (!home) resetHome();
-                accum += top - lastTop;
-                lastTop = top;
-                var now = Date.now();
-                if (now < lockedUntil) {
-                    if (top !== home) {
-                        resetting = true;
-                        scroller.scrollTop = home;
-                        resetting = false;
-                        lastTop = home;
-                        accum = 0;
-                    }
-                    return;
-                }
-                if (Math.abs(accum) < 50) return;
-                var dir = accum > 0 ? 1 : -1;
-                accum = 0;
-                lockedUntil = now + 420;
-                resetting = true;
-                scroller.scrollTop = home;
-                resetting = false;
-                lastTop = home;
-                driveVideoFeed(container, dir);
-            }, { passive: true });
+            strip = document.createElement('div');
+            strip.className = 'ls-external-video-swipe-strip';
+            overlay.appendChild(strip);
         }
 
         container.appendChild(overlay);
@@ -295,9 +203,6 @@
             });
             container.classList.remove('ls-external-video-active');
             container.style.aspectRatio = '';
-            // 清掉已挂载标记：滚回视口 / slot 复用时还能重新挂载。
-            container.removeAttribute('data-lsev-post-id');
-            container._lsevItem = null;
             return;
         }
     }
@@ -315,8 +220,6 @@
             entries.forEach(function (entry) {
                 if (entry.intersectionRatio < 0.1) {
                     unmountPlayer(entry.target);
-                } else if (!isMounted(entry.target)) {
-                    enhancePlayerContainer(entry.target);
                 }
             });
         }, { threshold: [0, 0.1] });
@@ -424,10 +327,6 @@
 
     function enhancePlayerContainer(container) {
         if (!container) return;
-        // 不在视口里的 slot 先不挂（滑进视口后由观察器 / 周期扫描接手）。
-        var rect = container.getBoundingClientRect();
-        var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-        if (rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= vh) return;
         var postId = containerPostId(container);
         if (!postId) return;
 
@@ -435,9 +334,8 @@
         var seen = container.getAttribute('data-lsev-post-id');
         if (seen && seen !== postId) {
             unmountPlayer(container);
-            seen = '';
         }
-        if (seen === postId && isMounted(container)) return;
+        if (seen === postId) return;
         container.setAttribute('data-lsev-post-id', postId);
 
         resolvePost(postId, function (item) {
