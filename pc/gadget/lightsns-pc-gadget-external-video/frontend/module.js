@@ -224,17 +224,10 @@
         overlay.appendChild(frame);
         addJumpButton(overlay, item);
 
-        var mobileVideoFeed = isMobile && container.classList.contains('ls-vf-player');
-        var cleanup = null;
-
-        if (mobileVideoFeed) {
-            // 移动视频流：播放器只占视频画面那一块（横屏 16:9，竖屏最多七成高），
-            // 屏幕其余区域透传给外层，继续走 LightSNS 原来的滑动。iframe 外面仍套
-            // 可纵向滚动容器：Chrome 内核下在视频画面上拖动也能靠滚动接力切条。
-            overlay.classList.add('ls-external-video-overlay-mobile');
-
-            var box = document.createElement('div');
-            box.className = 'ls-external-video-box';
+        if (isMobile && container.classList.contains('ls-vf-player')) {
+            // 移动视频流：不遮 iframe，播放器保持完整原生交互。把 iframe 放进一个
+            // 可纵向滚动的容器里，手指在 iframe 上拖动时浏览器会把滚动链交给外层；
+            // 滚动越过阈值后调用 video-feed 实例切换上下条，再把滚动位置归零。
             var scroller = document.createElement('div');
             scroller.className = 'ls-external-video-scroller';
             var scrollBody = document.createElement('div');
@@ -242,8 +235,7 @@
             overlay.removeChild(frame);
             scrollBody.appendChild(frame);
             scroller.appendChild(scrollBody);
-            box.appendChild(scroller);
-            overlay.appendChild(box);
+            overlay.appendChild(scroller);
 
             var accum = 0, lastTop = 0, home = 0, lockedUntil = 0, resetting = false;
             var resetHome = function () {
@@ -254,40 +246,8 @@
                 lastTop = home;
                 accum = 0;
             };
-            var ratioFor = function () {
-                var iw = parseFloat(item.video_width || 0), ih = parseFloat(item.video_height || 0);
-                if (iw > 0 && ih > 0) return Math.max(0.3, Math.min(3, iw / ih));
-                var img = container.querySelector('img');
-                if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-                    var r = img.naturalWidth / img.naturalHeight;
-                    if (r < 0.8) return r;
-                }
-                return 16 / 9;
-            };
-            var layoutBox = function () {
-                if (!box.isConnected) return;
-                var cw = container.clientWidth, ch = container.clientHeight;
-                if (!cw || !ch) return;
-                var ratio = ratioFor();
-                var w = cw, h = Math.round(w / ratio);
-                var maxH = Math.round(ch * 0.7);
-                if (h > maxH) { h = maxH; w = Math.round(h * ratio); }
-                if (w > cw) { w = cw; h = Math.round(w / ratio); }
-                box.style.width = w + 'px';
-                box.style.height = h + 'px';
-                box.style.left = Math.round((cw - w) / 2) + 'px';
-                box.style.top = Math.round((ch - h) / 2) + 'px';
-                resetHome();
-            };
-            layoutBox();
-            requestAnimationFrame(layoutBox);
-            var coverImg = container.querySelector('img');
-            if (coverImg && !coverImg.complete) {
-                coverImg.addEventListener('load', layoutBox, { once: true });
-            }
-            window.addEventListener('resize', layoutBox);
-            cleanup = function () { window.removeEventListener('resize', layoutBox); };
-
+            resetHome();
+            requestAnimationFrame(resetHome);
             scroller.addEventListener('scroll', function () {
                 var top = scroller.scrollTop;
                 if (resetting) { lastTop = top; return; }
@@ -318,7 +278,7 @@
         }
 
         container.appendChild(overlay);
-        mounted.push({ container: container, overlay: overlay, hidden: hidden, cleanup: cleanup });
+        mounted.push({ container: container, overlay: overlay, hidden: hidden });
         watchVisibility(container);
     }
 
@@ -327,7 +287,6 @@
             var entry = mounted[i];
             if (entry.container !== container) continue;
             mounted.splice(i, 1);
-            if (entry.cleanup) entry.cleanup();
             if (entry.overlay && entry.overlay.parentNode) {
                 entry.overlay.parentNode.removeChild(entry.overlay);
             }
