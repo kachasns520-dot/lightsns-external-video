@@ -450,10 +450,18 @@
     var swipeTipShown = false;
     function maybeShowSwipeTip() {
         if (swipeTipShown || !isMobile) return;
+        try {
+            if (window.sessionStorage && window.sessionStorage.getItem('lsevSwipeTipShown') === '1') {
+                swipeTipShown = true;
+                return;
+            }
+        } catch (e) {}
         var vf = document.querySelector('.ls-vf-container');
         if (!vf || !vf.querySelector('.ls-external-video-active')) return;
+        var activePlayer = vf.querySelector('.ls-external-video-active');
         var actions = vf.querySelector('.ls-vf-actions');
         var bottom = vf.querySelector('.ls-vf-bottom');
+        var stripEl = activePlayer ? activePlayer.querySelector('.ls-external-video-swipe-strip') : null;
         var vr = vf.getBoundingClientRect();
         var areaCount = 0;
         var layer = document.createElement('div');
@@ -462,13 +470,14 @@
         label.className = 'ls-external-video-hint-text';
         label.textContent = '↕ 高亮区域可以上下滑动切换视频';
         layer.appendChild(label);
-        var addArea = function (el) {
+        var addArea = function (el, region) {
             if (!el) return;
             var r = el.getBoundingClientRect();
             if (r.width < 8 || r.height < 8) return;
-            var pad = 8;
+            var pad = region === 'top' ? 4 : 8;
             var d = document.createElement('div');
             d.className = 'ls-external-video-hint-area';
+            d.setAttribute('data-region', region);
             d.style.left = Math.max(0, r.left - vr.left - pad) + 'px';
             d.style.top = Math.max(0, r.top - vr.top - pad) + 'px';
             d.style.width = Math.min(vr.width, r.width + pad * 2) + 'px';
@@ -476,10 +485,12 @@
             layer.appendChild(d);
             areaCount += 1;
         };
-        addArea(actions);
-        addArea(bottom);
+        addArea(stripEl, 'top');
+        addArea(actions, 'right');
+        addArea(bottom, 'bottom');
         if (!areaCount) return;
         swipeTipShown = true;
+        try { window.sessionStorage.setItem('lsevSwipeTipShown', '1'); } catch (e) {}
         vf.appendChild(layer);
         var hidden = false;
         var hide = function () {
@@ -515,18 +526,23 @@
     }
 
     scan(document.documentElement);
-    // 视频流切条后立刻补挂当前条：touchend 后核心约 300ms 完成切换，
-    // 多扫两次避免滑得急时露出底部锁头。
-    var rescanAfterSwipe = function () {
-        window.setTimeout(function () { scan(document.documentElement); }, 460);
-        window.setTimeout(function () { scan(document.documentElement); }, 800);
+    // 视频流切条后补挂当前条：用同一个定时器合并补扫，避免滑得急时露出锁头，
+    // 也减少重复扫描。
+    var scanPending = 0;
+    var scheduleScan = function (delay) {
+        if (scanPending) window.clearTimeout(scanPending);
+        scanPending = window.setTimeout(function () {
+            scanPending = 0;
+            scan(document.documentElement);
+        }, delay);
     };
+    var rescanAfterSwipe = function () { scheduleScan(480); };
     document.addEventListener('touchend', rescanAfterSwipe, true);
     document.addEventListener('touchcancel', rescanAfterSwipe, true);
     // transitionend 兜底（放在冒泡阶段，确保核心已切完当前条）。
     document.addEventListener('transitionend', function (e) {
         if (e.target && e.target.classList && e.target.classList.contains('ls-vf-slider')) {
-            window.setTimeout(function () { scan(document.documentElement); }, 0);
+            scheduleScan(0);
         }
     }, false);
     if (window.MutationObserver && document.documentElement) {
