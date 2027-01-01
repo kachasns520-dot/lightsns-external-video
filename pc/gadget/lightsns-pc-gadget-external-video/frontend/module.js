@@ -384,8 +384,13 @@
         var actions = vf.querySelector('.ls-vf-actions');
         var bottom = vf.querySelector('.ls-vf-bottom');
         var vr = vf.getBoundingClientRect();
+        var areaCount = 0;
         var layer = document.createElement('div');
         layer.className = 'ls-external-video-hint-layer';
+        var label = document.createElement('div');
+        label.className = 'ls-external-video-hint-text';
+        label.textContent = '↕ 高亮区域可以上下滑动切换视频';
+        layer.appendChild(label);
         var addArea = function (el) {
             if (!el) return;
             var r = el.getBoundingClientRect();
@@ -398,10 +403,11 @@
             d.style.width = Math.min(vr.width, r.width + pad * 2) + 'px';
             d.style.height = Math.min(vr.height, r.height + pad * 2) + 'px';
             layer.appendChild(d);
+            areaCount += 1;
         };
         addArea(actions);
         addArea(bottom);
-        if (!layer.children.length) return;
+        if (!areaCount) return;
         swipeTipShown = true;
         vf.appendChild(layer);
         var hidden = false;

@@ -67,6 +67,22 @@
     opacity: 0;
 }
 
+.ls-external-video-hint-text {
+    position: absolute;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
 .ls-external-video-hint-area {
     position: absolute;
     border-radius: 16px;
