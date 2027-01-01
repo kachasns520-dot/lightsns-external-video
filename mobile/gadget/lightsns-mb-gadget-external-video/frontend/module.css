@@ -97,3 +97,51 @@
     0%, 100% { opacity: 0; }
     45% { opacity: 1; }
 }
+
+/* iframe 加载失败/超时兜底。 */
+.ls-external-video-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    pointer-events: auto;
+}
+
+.ls-external-video-fallback.is-show {
+    display: flex;
+}
+
+.ls-external-video-fallback-box {
+    text-align: center;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.ls-external-video-fallback-text {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.ls-external-video-fallback-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.ls-external-video-fallback-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111;
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+}

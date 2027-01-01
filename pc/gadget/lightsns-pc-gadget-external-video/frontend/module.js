@@ -176,6 +176,72 @@
         var frame = createFrame(item);
         overlay.appendChild(frame);
         addJumpButton(overlay, item);
+        var entry = { container: container, overlay: overlay, hidden: hidden, loadTimer: null };
+
+        // 加载失败/超时兜底：显示重新加载/打开原帖，避免一直露着底层锁头或空白。
+        var fallbackUrl = '';
+        if (item.video_external_jump_url) {
+            fallbackUrl = item.video_external_jump_url;
+        } else if (item.video_external_id) {
+            if (item.provider === 'youtube') {
+                fallbackUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(item.video_external_id);
+            } else if (item.provider === 'bilibili') {
+                fallbackUrl = 'https://www.bilibili.com/video/' + encodeURIComponent(item.video_external_id);
+                var page = parseInt(item.video_external_page || 1, 10);
+                if (page > 1) fallbackUrl += '?p=' + page;
+            }
+        }
+        var fallback = document.createElement('div');
+        fallback.className = 'ls-external-video-fallback';
+        fallback.innerHTML = '<div class="ls-external-video-fallback-box"><div class="ls-external-video-fallback-text">视频加载失败</div><div class="ls-external-video-fallback-actions"><button type="button" class="ls-external-video-fallback-btn ls-external-video-fallback-retry">重新加载</button><button type="button" class="ls-external-video-fallback-btn ls-external-video-fallback-open">打开原帖</button></div></div>';
+        overlay.appendChild(fallback);
+        var btnRetry = fallback.querySelector('.ls-external-video-fallback-retry');
+        var btnOpen = fallback.querySelector('.ls-external-video-fallback-open');
+        if (!fallbackUrl) btnOpen.style.display = 'none';
+        var showFallback = function () { fallback.classList.add('is-show'); };
+        var hideFallback = function () { fallback.classList.remove('is-show'); };
+        var frameLoaded = false;
+        var armLoadTimer = function () {
+            if (entry.loadTimer) window.clearTimeout(entry.loadTimer);
+            entry.loadTimer = window.setTimeout(function () {
+                entry.loadTimer = null;
+                if (frameLoaded || !overlay.isConnected) return;
+                var r = container.getBoundingClientRect();
+                var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+                if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh) showFallback();
+            }, 12000);
+        };
+        frame.addEventListener('load', function () {
+            frameLoaded = true;
+            if (entry.loadTimer) { window.clearTimeout(entry.loadTimer); entry.loadTimer = null; }
+            hideFallback();
+        });
+        frame.addEventListener('error', function () {
+            frameLoaded = true;
+            if (entry.loadTimer) { window.clearTimeout(entry.loadTimer); entry.loadTimer = null; }
+            showFallback();
+        });
+        var retry = function (e) {
+            if (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+            hideFallback();
+            frameLoaded = false;
+            frame.removeAttribute('src');
+            frame.setAttribute('src', item.video_embed_url);
+            armLoadTimer();
+        };
+        var openPage = function (e) {
+            if (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+            if (!fallbackUrl) return;
+            window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+        };
+        var bindButton = function (btn, fn) {
+            var lastTouch = 0;
+            btn.addEventListener('touchend', function (e) { lastTouch = Date.now(); fn(e); }, { passive: false });
+            btn.addEventListener('click', function (e) { if (Date.now() - lastTouch < 700) return; fn(e); });
+        };
+        bindButton(btnRetry, retry);
+        bindButton(btnOpen, openPage);
+        if (item.video_embed_url) armLoadTimer();
 
         // 移动视频流：iframe 会吃掉滑屏手势，顶部留一条透明热区让原生滚动接手。
         var strip = null;
@@ -186,7 +252,7 @@
         }
 
         container.appendChild(overlay);
-        mounted.push({ container: container, overlay: overlay, hidden: hidden });
+        mounted.push(entry);
         watchVisibility(container);
     }
 
@@ -195,6 +261,11 @@
             var entry = mounted[i];
             if (entry.container !== container) continue;
             mounted.splice(i, 1);
+            if (visibilityObserver) visibilityObserver.unobserve(container);
+            if (entry.loadTimer) {
+                window.clearTimeout(entry.loadTimer);
+                entry.loadTimer = null;
+            }
             if (entry.overlay && entry.overlay.parentNode) {
                 entry.overlay.parentNode.removeChild(entry.overlay);
             }
