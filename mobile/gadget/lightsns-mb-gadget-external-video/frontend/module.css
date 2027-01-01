@@ -54,34 +54,30 @@
     color: #fff;
 }
 
-/* 首次进入视频页的滑动提示：不拦截触摸，几秒后自动消失。 */
-.ls-external-video-swipe-tip {
+/* 首次进入视频页的滑动提示：右侧栏与底部区域闪烁三下，不拦截触摸。 */
+.ls-external-video-hint-layer {
     position: absolute;
-    top: calc(64px + env(safe-area-inset-top, 0px));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 35;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    max-width: calc(100% - 32px);
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.72);
-    color: #fff;
-    font-size: 13px;
-    line-height: 1.4;
-    white-space: nowrap;
+    inset: 0;
+    z-index: 36;
     pointer-events: none;
-    opacity: 1;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.25s ease;
 }
 
-.ls-external-video-swipe-tip.is-hide {
+.ls-external-video-hint-layer.is-hide {
     opacity: 0;
 }
 
-.ls-external-video-swipe-tip-arrow {
-    font-size: 15px;
-    line-height: 1;
+.ls-external-video-hint-area {
+    position: absolute;
+    border-radius: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 22px rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.18);
+    opacity: 0;
+    animation: lsev-hint-flash 0.55s ease-in-out 3;
+}
+
+@keyframes lsev-hint-flash {
+    0%, 100% { opacity: 0; }
+    45% { opacity: 1; }
 }

@@ -380,22 +380,42 @@
     function maybeShowSwipeTip() {
         if (swipeTipShown || !isMobile) return;
         var vf = document.querySelector('.ls-vf-container');
-        if (!vf) return;
+        if (!vf || !vf.querySelector('.ls-external-video-active')) return;
+        var actions = vf.querySelector('.ls-vf-actions');
+        var bottom = vf.querySelector('.ls-vf-bottom');
+        var vr = vf.getBoundingClientRect();
+        var layer = document.createElement('div');
+        layer.className = 'ls-external-video-hint-layer';
+        var addArea = function (el) {
+            if (!el) return;
+            var r = el.getBoundingClientRect();
+            if (r.width < 8 || r.height < 8) return;
+            var pad = 8;
+            var d = document.createElement('div');
+            d.className = 'ls-external-video-hint-area';
+            d.style.left = Math.max(0, r.left - vr.left - pad) + 'px';
+            d.style.top = Math.max(0, r.top - vr.top - pad) + 'px';
+            d.style.width = Math.min(vr.width, r.width + pad * 2) + 'px';
+            d.style.height = Math.min(vr.height, r.height + pad * 2) + 'px';
+            layer.appendChild(d);
+        };
+        addArea(actions);
+        addArea(bottom);
+        if (!layer.children.length) return;
         swipeTipShown = true;
-        var tip = document.createElement('div');
-        tip.className = 'ls-external-video-swipe-tip';
-        tip.innerHTML = '<span class="ls-external-video-swipe-tip-arrow">↕</span>在右侧栏或底部区域上下滑切换视频';
-        vf.appendChild(tip);
+        vf.appendChild(layer);
+        var hidden = false;
         var hide = function () {
-            if (!tip.parentNode) return;
-            tip.classList.add('is-hide');
+            if (hidden) return;
+            hidden = true;
+            layer.classList.add('is-hide');
             document.removeEventListener('touchstart', hide, true);
             window.setTimeout(function () {
-                if (tip.parentNode) tip.parentNode.removeChild(tip);
-            }, 350);
+                if (layer.parentNode) layer.parentNode.removeChild(layer);
+            }, 260);
         };
         document.addEventListener('touchstart', hide, true);
-        window.setTimeout(hide, 6000);
+        window.setTimeout(hide, 2800);
     }
 
     function scan(root) {
